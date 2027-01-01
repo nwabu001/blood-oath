@@ -55,7 +55,7 @@ New build at Nsol Studio: Blood Oath, PnL cards that can't lie.
 
 On Solana, people buy coins because of profit screenshots, and a screenshot takes ten seconds to fake. Blood Oath makes a card from a wallet and a coin. Whoever opens it gets every trade checked in their own browser, against the signed block it landed in. Change one digit and the check fails.
 
-It also shows what a screenshot hides: coins that were never bought, money paid out to another account, trades too old to prove.
+It also shows what a screenshot hides: coins that were never bought, money paid out to another account, trades that have no proof left.
 
 It is live, and I am entering it in the first Blood Client Hackathon this week.
 

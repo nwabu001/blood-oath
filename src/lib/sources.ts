@@ -8,7 +8,7 @@ const TX = { encoding: "json", maxSupportedTransactionVersion: 1 };
 export type Signature = { signature: string; slot: number; blockTime: number | null; err: unknown };
 export type Coin = { mint: string; name: string; symbol: string; image: string; creator: string | null; priceUsd: number | null };
 export type Trade = { signature: string; time: number; side: "buy" | "sell"; usd: number; sol: number | null; amount: number; trader: string };
-/** What is kept of a transaction for good. `proof` is null if it came too late for one. */
+/** What is kept of a transaction for good. `proof` is null if the node had none. */
 export type Sealed = { v: 1; signature: string; slot: number; sealedAt: number; tx: Tx; second: Tx | null; leader: string | null; proof: BloodProofBundle | null };
 
 export const transaction = async (signature: string, from = BLOOD_RPC): Promise<Tx | null> => {

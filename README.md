@@ -44,7 +44,7 @@ It is what the wallet's SOL, wrapped SOL and dollar stablecoins really did, with
 
 ## Limits
 
-- Trades older than a little over an hour that nobody sealed can be read, but not proven. They are marked "Too old to prove".
+- Trades older than a little over an hour that nobody sealed can be read, but not proven. Now and then the node also lacks a younger block. Both are marked "No proof left".
 - A card reads the newest 120 transactions. Coins that a trading program holds for a wallet do not show up under that wallet.
 - It cannot tell who owns a wallet.
 - It runs on free plans: 12 wallets under oath, about 950 new seals a day, 250 of them for one wallet. Wallets that trade like machines are refused.

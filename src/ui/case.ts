@@ -115,7 +115,7 @@ export async function casePage(leave: AbortSignal, asked: { wallet: string; mint
     const count = (state: Proving["state"]) => states.filter((p) => p.state === state).length;
     $("#headline").textContent = { checking: "Checking the proofs", sworn: "Every trade is proven", partly: face.proven === all ? "Proven, with small print" : "Part of this is proven", unproven: "Nothing here is proven", broken: "This proof is broken" }[face.standing];
     const words = [`Your browser has proven ${face.proven} of ${all}.`];
-    if (count("expired")) words.push(`${count("expired")} came too late for a proof, so there you take Blood Client's word.`);
+    if (count("expired")) words.push(`${count("expired")} ${count("expired") === 1 ? "has" : "have"} no proof at the node, so there you take Blood Client's word.`);
     if (count("unchecked")) words.push(`${count("unchecked")} could not be checked just now. Reload to try again.`);
     if (face.standing === "broken") words.splice(0, 9, "One digit is not what the leader of the block has signed. The mathematics notices at once.");
     $("#told").textContent = words.join(" ");
@@ -156,7 +156,7 @@ export async function casePage(leave: AbortSignal, asked: { wallet: string; mint
 }
 
 function fillRow(fill: Fill, proving: Proving): string {
-  const word = { waiting: "Checking…", proven: "Proven", expired: "Too old to prove", broken: "Broken", unchecked: "Not checked" }[proving.state];
+  const word = { waiting: "Checking…", proven: "Proven", expired: "No proof left", broken: "Broken", unchecked: "Not checked" }[proving.state];
   const money = [Math.abs(fill.sol) >= (fill.usd ? 0.001 : 0.00001) && `${signed(fill.sol, 4, amount)} SOL`, Math.abs(fill.usd) >= 0.01 && `${signed(fill.usd, 2, amount)} USD`].filter(Boolean).join(", ");
   const lines: string[] = [];
   if (proving.state === "proven" || proving.state === "broken") {
