@@ -5,3 +5,4 @@ dist/
 .claude/
 video/build/
 video/*.mp4
+launch/COPY.md
