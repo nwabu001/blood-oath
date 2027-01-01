@@ -1,0 +1,17 @@
+{
+  "name": "blood-oath",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "PnL cards that can't lie. Every trade is checked against the block it landed in, by the reader's own browser.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "dev": "npm run build && wrangler pages dev dist",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name bloodoath --branch main"
+  },
+  "dependencies": { "jsqr": "1.4.0", "qrcode-generator": "1.4.4" },
+  "devDependencies": { "esbuild": "^0.25.0", "typescript": "^5.9.0" }
+}

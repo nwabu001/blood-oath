@@ -1,0 +1,17 @@
+name = "bloodoath"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "ARCHIVE"
+id = "0e1ad67d559c4071a903d8024c316ba1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bloodoath"
+database_id = "52bcf55e-e7b8-49dd-9a80-5a3d19c39a99"
+
+[[durable_objects.bindings]]
+name = "WATCHER"
+class_name = "Watcher"
+script_name = "bloodoath-watch"

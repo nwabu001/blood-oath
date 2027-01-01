@@ -1,0 +1,23 @@
+# Looks after the wallets under oath. It has no address of its own.
+name = "bloodoath-watch"
+main = ".wrangler/watcher/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+no_bundle = true
+
+[[durable_objects.bindings]]
+name = "WATCHER"
+class_name = "Watcher"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Watcher"]
+
+[[kv_namespaces]]
+binding = "ARCHIVE"
+id = "0e1ad67d559c4071a903d8024c316ba1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bloodoath"
+database_id = "52bcf55e-e7b8-49dd-9a80-5a3d19c39a99"
