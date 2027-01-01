@@ -52,7 +52,7 @@ async function takeOath(env: Env, wallet: string) {
   if (n >= MOST_OATHS) throw new Refusal(`All ${MOST_OATHS} places are taken. One is free again when an oath runs out.`, 429);
   const recent = await signaturesOf(wallet, { limit: 100 });
   const hours = recent.length === 100 ? (now / 1000 - (recent.at(-1)!.blockTime ?? 0)) / 3600 : Infinity;
-  if (hours < 2) throw new Refusal("This wallet trades like a machine, more than we can keep up with.", 422);
+  if (hours < 6) throw new Refusal("This wallet trades like a machine, more than we can keep up with.", 422);
   // An oath that ran out begins anew. What happened in between was not watched, and the page must not look as if it was.
   await env.DB.batch([
     env.DB.prepare("DELETE FROM witnessed WHERE wallet = ?").bind(wallet),

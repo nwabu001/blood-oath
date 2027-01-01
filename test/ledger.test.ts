@@ -121,3 +121,23 @@ test("whoever made the coin is named", () => {
   mine.coin.creator = ME;
   assert.ok(flagsOf(mine).some(({ title, weight }) => title === "Made this coin" && weight === "grave"));
 });
+test("a sale that was paid to another account gives no result, not a loss", () => {
+  const l = ledger(tx([10, 9], [0, 1000]), tx([9, 8.999], [1000, 0], { poolSol: [100, 98] }));
+  assert.equal(l.fills[1].kind, "elsewhere");
+  assert.equal(l.profit, null);
+});
+test("coins that were paid for with another coin give no result either", () => {
+  const swap = tx([10, 9.999995], [0, 1000]);
+  swap.meta!.preTokenBalances.push(coin(4, ME, 50, "another"));
+  swap.meta!.postTokenBalances.push(coin(4, ME, 0, "another"));
+  assert.equal(fillOf(swap, ME, MINT).kind, "swapped");
+  assert.equal(ledger(tx([10, 9], [0, 1000]), swap).profit, null);
+});
+test("rent is what the account really paid, not a fixed sum", () => {
+  const sale = tx([1, 1 - 0.00078 - 0.000005], [1000, 0], { poolSol: [100, 97] });
+  sale.keys.push("new account");
+  sale.meta!.preBalances.push(0);
+  sale.meta!.postBalances.push(780_000);
+  sale.meta!.postTokenBalances.push({ accountIndex: 5, mint: "another", owner: ME, uiTokenAmount: { amount: "0", decimals: 6 } });
+  assert.equal(fillOf(sale, ME, MINT).kind, "elsewhere");
+});

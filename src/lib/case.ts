@@ -51,13 +51,16 @@ export async function whichSealed(signatures: readonly string[]): Promise<Set<st
   return new Set(response.ok ? ((await response.json()) as { sealed: string[] }).sealed : []);
 }
 
+/** What was kept of how it ended, by Blood Client's word or else by that of the second source. */
+const outcomeOf = ({ tx, second }: Sealed): Tx | null => (tx.meta ? tx : second?.meta ? { ...second, isSecondHand: true } : null);
+
 async function readAll(signatures: readonly string[], sealed: ReadonlySet<string>, onStep: (done: number, of: number) => void) {
   let done = 0;
   const found = await pooled(signatures, WIDTH, async (signature) => {
     const kept = sealed.has(signature) ? await sealedFill(signature).catch(() => null) : null;
-    const tx = kept?.tx ?? (await patiently(() => settledTransaction(signature)).catch(() => null));
+    const tx = (kept && outcomeOf(kept)) ?? (await patiently(() => settledTransaction(signature)).catch(() => null));
     onStep(++done, signatures.length);
-    return tx;
+    return tx ?? kept?.tx ?? null;
   });
   return found.filter((tx): tx is Tx => tx !== null);
 }
@@ -124,8 +127,11 @@ export function flagsOf({ ledger: l, coin, wallet, isCut, missing, holdingNow, b
   if (l.received > came * 0.001) say("grave", "Coins it never bought", `${percent(l.received / came)} of the coins were sent here. They do not count as profit.`);
   if (l.opening > came * 0.001) say("grave", "Held before the record starts", `${percent(l.opening / came)} of the coins were here before the oldest trade we can read. They do not count as profit.`);
   if (l.sent > came * 0.001) say("grave", "Coins moved out", `${percent(l.sent / came)} of the coins were sent away without a sale. They count as worth nothing.`);
+  const count = (kind: string) => l.fills.filter((fill) => fill.kind === kind).length;
+  if (count("elsewhere")) say("grave", "Paid out elsewhere", `The money of ${count("elsewhere")} ${count("elsewhere") === 1 ? "sale" : "sales"} went to another account. So nobody can tell from this wallet what it made.`);
+  if (count("swapped")) say("grave", "Swapped for other coins", "Some of it was traded against another coin, not SOL or dollars. So there is no fair figure.");
   if (coin.creator === wallet) say("grave", "Made this coin", "This wallet is the creator of the coin it traded.");
-  const unknown = l.fills.filter(({ kind }) => kind === "unknown").length;
+  const unknown = count("unknown");
   if (unknown) say("grave", "Results unknown", `Nobody could tell how ${unknown} ${unknown === 1 ? "transaction" : "transactions"} ended, so the total may be off.`);
   else if (l.gaps) say("grave", "Gap in the record", "A balance jumps between two trades. Something in between is missing.");
   if (holdingNow !== null && Math.abs(holdingNow - l.holding) > Math.max(1e-6, came * 0.001)) say("grave", "Balance does not add up", "The wallet holds another amount than these trades lead to. A newer trade may still be on its way.");

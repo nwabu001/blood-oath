@@ -16,7 +16,7 @@ export function how(): void {
   <h2>How the profit is reckoned</h2>
   <p>We count what the wallet's SOL really did: fees, tips and failed tries included. Coins that were sent to the wallet never count as profit. Coins that were sent away count as worth nothing. That makes our figure lower than most screenshots, on purpose.</p>
   <h2>Why seal a card</h2>
-  <p>Blood Client keeps its proofs for about two hours. Sealing puts them in our archive. The archive needs no trust either: your browser checks what comes out of it the same way, and a changed digit breaks it.</p>
+  <p>Blood Client keeps its proofs for a little over an hour. Sealing puts them in our archive. The archive needs no trust either: your browser checks what comes out of it the same way, and a changed digit breaks it.</p>
   <h2>What a card cannot tell</h2>
   <p>Whose wallet it is, or whether the same person lost more with another one. An oath helps with the first step: it follows one wallet from a day on, and keeps its losses too.</p>
   <p><a class="button" href="/">Check a wallet</a></p>

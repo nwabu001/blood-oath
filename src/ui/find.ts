@@ -15,7 +15,7 @@ export async function whereTo(text: string): Promise<string> {
   if (!word) throw new Error("That is not a wallet, a trade or a card.");
   if (isAddress(word)) return `/w/${word}`;
   const tx = await patiently(() => settledTransaction(word)).catch(() => null);
-  if (!tx) throw new Error("Blood Client does not know this trade. It keeps about the last ten days.");
+  if (!tx) throw new Error("Blood Client does not know this trade. It keeps the last few days.");
   const wallet = tx.keys[0];
   const [coin] = coinsIn(tx, wallet);
   return coin ? `/c/${wallet}/${coin}` : `/w/${wallet}`;

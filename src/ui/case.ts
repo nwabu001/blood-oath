@@ -7,7 +7,7 @@ import { cardPng, drawCard, fetchPicture, type Face } from "./card.ts";
 import { $, go, main, post, toast } from "./dom.ts";
 import { amount, esc, short, signed, when } from "./text.ts";
 
-const KIND: Record<Kind, string> = { buy: "Bought", sell: "Sold", received: "Received", sent: "Sent away", failed: "Failed", unknown: "Unknown", nothing: "" };
+const KIND: Record<Kind, string> = { buy: "Bought", sell: "Sold", received: "Received", sent: "Sent away", swapped: "Swapped", elsewhere: "Sold, paid elsewhere", failed: "Failed", unknown: "Unknown", nothing: "" };
 const PROVE_WIDTH = 6;
 
 type Room = { of: Case; sealed: Set<string>; provings: Map<string, Proving>; picture: string | null; snapshot: Snapshot | null };
@@ -95,7 +95,7 @@ export async function casePage(leave: AbortSignal, asked: { wallet: string; mint
       <button id="save">Save picture</button>
       <button id="break" disabled>Try to break it</button>
     </div>
-    <p class="hint">${snapshot ? `Sealed ${when(snapshot.createdAt)}. <a href="/c/${of.wallet}/${of.coin.mint}">See it as of now</a>` : "Sealing keeps the proofs for good. The node drops them after about two hours."}</p>
+    <p class="hint">${snapshot ? `Sealed ${when(snapshot.createdAt)}. <a href="/c/${of.wallet}/${of.coin.mint}">See it as of now</a>` : "Sealing keeps the proofs for good. The node drops them after a little over an hour."}</p>
   </div>
   <div class="right">
     <h1 id="headline"></h1>
@@ -157,7 +157,7 @@ export async function casePage(leave: AbortSignal, asked: { wallet: string; mint
 
 function fillRow(fill: Fill, proving: Proving): string {
   const word = { waiting: "Checking…", proven: "Proven", expired: "Too old to prove", broken: "Broken", unchecked: "Not checked" }[proving.state];
-  const money = [Math.abs(fill.sol) > 1e-9 && `${signed(fill.sol, 4, amount)} SOL`, fill.usd && `${signed(fill.usd, 2, amount)} USD`].filter(Boolean).join(", ");
+  const money = [Math.abs(fill.sol) >= (fill.usd ? 0.001 : 0.00001) && `${signed(fill.sol, 4, amount)} SOL`, Math.abs(fill.usd) >= 0.01 && `${signed(fill.usd, 2, amount)} USD`].filter(Boolean).join(", ");
   const lines: string[] = [];
   if (proving.state === "proven" || proving.state === "broken") {
     const { checks, leader, blockId } = proving.verdict;

@@ -1,7 +1,7 @@
 import { watch, type Env } from "./archive.ts";
 
 type State = { storage: { getAlarm(): Promise<number | null>; setAlarm(at: number): Promise<void> } };
-const EVERY_MS = 180_000;
+const EVERY_MS = 60_000;
 
 /** An alarm clock that winds itself up as long as a wallet is under oath. It sleeps, and costs nothing, when none is. */
 export class Watcher {

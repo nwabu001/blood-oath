@@ -77,7 +77,7 @@ export function sameOutcome(one: Tx, other: Tx): boolean {
   return a !== null && a === b;
 }
 
-export type Kind = "buy" | "sell" | "received" | "sent" | "failed" | "unknown" | "nothing";
+export type Kind = "buy" | "sell" | "received" | "sent" | "swapped" | "elsewhere" | "failed" | "unknown" | "nothing";
 export type Fill = {
   signature: string;
   slot: number;
@@ -104,6 +104,8 @@ const PLAIN = new Set<string>([
   ...TOKEN_PROGRAMS,
 ]);
 const LAMPORTS = 1e9;
+/** Up to so many SOL may be lost to tips before a sale without proceeds looks strange. */
+const TIPS = 0.02;
 
 function heldBy(list: TokenBalance[], wallet: string, isMint: (mint: string) => boolean): number {
   return list.reduce((sum, { owner, mint, uiTokenAmount: u }) => (owner === wallet && isMint(mint) ? sum + Number(u.amount) / 10 ** u.decimals : sum), 0);
@@ -145,20 +147,28 @@ export function fillOf(tx: Tx, wallet: string, mint: string): Fill {
   if (coins === 0) return { ...told, kind: "nothing" };
   const isPlain = tx.programs.every((program) => PLAIN.has(program));
 
-  // Rent for accounts that were opened or closed is no price.
+  // Rent for accounts that were opened or closed is no price. How much it is differs, so it is read from the account.
   const own = new Set([...meta.preTokenBalances, ...meta.postTokenBalances].filter(({ owner }) => owner === wallet).map(({ accountIndex }) => accountIndex));
+  const wrapped = (list: TokenBalance[], i: number) => Number(list.find(({ accountIndex, mint: one }) => accountIndex === i && one === WSOL)?.uiTokenAmount.amount ?? 0);
   let rent = 0;
   for (const i of own) {
-    if (meta.preBalances[i] === 0) rent += 2_039_280;
-    if (meta.postBalances[i] === 0) rent -= 2_039_280;
+    if (meta.preBalances[i] === 0) rent += meta.postBalances[i] - wrapped(meta.postTokenBalances, i);
+    if (meta.postBalances[i] === 0) rent -= meta.preBalances[i] - wrapped(meta.preTokenBalances, i);
   }
   const fee = place === 0 ? meta.fee : 0;
   const price = sol + (fee + rent) / LAMPORTS;
-  if (coins > 0) return { ...told, kind: !isPlain && (price < -1e-9 || usd < 0) ? "buy" : "received" };
+  if (isPlain) return { ...told, kind: coins > 0 ? "received" : "sent" };
+  if (coins > 0 ? price < -1e-9 || usd < 0 : price > 1e-9 || usd > 0) return { ...told, kind: coins > 0 ? "buy" : "sell" };
 
-  // A pool that pays loses SOL or dollars, even where tips eat up what comes out of it.
-  const isPaidOut = price > 1e-9 || usd > 0 || meta.postBalances.some((post, i) => i !== place && !own.has(i) && post < meta.preBalances[i]);
-  return { ...told, kind: !isPlain && isPaidOut ? "sell" : "sent" };
+  // No money on this side. Did another coin go the other way?
+  const isOther = (other: string) => other !== mint && other !== WSOL && !STABLES.has(other);
+  const others = [...new Set([...meta.preTokenBalances, ...meta.postTokenBalances].filter((b) => b.owner === wallet && isOther(b.mint)).map((b) => b.mint))];
+  if (others.some((other) => change(is(other)) * coins < 0)) return { ...told, kind: "swapped" };
+  if (coins > 0) return { ...told, kind: "received" };
+
+  // Somebody paid for the coins if an account lost SOL. Where it is next to nothing, tips ate it up. Otherwise it went to another account.
+  const lost = Math.max(0, ...meta.postBalances.map((post, i) => (i === place || own.has(i) || post === 0 ? 0 : meta.preBalances[i] - post))) / LAMPORTS;
+  return { ...told, kind: lost === 0 ? "sent" : lost < TIPS ? "sell" : "elsewhere" };
 }
 
 export type Ledger = {
@@ -219,7 +229,9 @@ export function reckon(txs: readonly Tx[], wallet: string, mint: string, price: 
   const isOpen = holding > DUST;
   const worth = isOpen ? (price.sol === null ? null : holding * price.sol) : 0;
   const hasDollars = fills.some(({ usd }) => usd !== 0);
-  const isKnown = bought > 0 && worth !== null && !(hasDollars && !price.solUsd);
+  // Where coins were paid for in another coin, or the money went to another account, nobody can say what was made.
+  const isOffBooks = fills.some(({ kind }) => kind === "swapped" || kind === "elsewhere");
+  const isKnown = bought > 0 && !isOffBooks && worth !== null && !(hasDollars && !price.solUsd);
   const profit = isKnown ? (earned + worth!) * backed - spent : null;
   return {
     fills, bought, sold, received, sent, opening, holding, spent, earned, backed, worth, profit,

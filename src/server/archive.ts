@@ -49,12 +49,22 @@ async function makeRoom(env: Env, most: number): Promise<void> {
   if ((row?.n ?? 0) >= most) throw new Refusal("Today's space for new seals is used up. Try again tomorrow.", 429);
 }
 
+/** The second source turns servers away now and then. What it says cannot be made up for later. */
+async function insist<T>(ask: () => Promise<T | null>): Promise<T | null> {
+  for (let tries = 1; tries <= 3; tries++) {
+    const answer = await ask().catch(() => null);
+    if (answer) return answer;
+    await new Promise((next) => setTimeout(next, 400 * tries));
+  }
+  return null;
+}
+
 async function keep(env: Env, tx: Tx): Promise<void> {
   const { signature, slot } = tx;
   const [proof, second, leader] = await Promise.all([
     proofOf(signature),
-    tx.isSecondHand ? null : transaction(signature, WITNESS_RPC).catch(() => null),
-    leaderOf(slot).catch(() => null),
+    tx.isSecondHand ? null : insist(() => transaction(signature, WITNESS_RPC)),
+    insist(() => leaderOf(slot)),
   ]);
   const sealed: Sealed = { v: 1, signature, slot, sealedAt: Date.now(), tx, second, leader, proof };
   await env.ARCHIVE.put(signature, JSON.stringify(sealed));
@@ -72,7 +82,8 @@ export async function sealFill(env: Env, signature: string): Promise<void> {
 }
 
 type Oath = { wallet: string; since: number; last_signature: string | null };
-const [A_LOOK, FILLS_A_RUN] = [100, 9];
+/** A run may ask 50 questions in all, and a trade takes four or a few more. No wallet may use up the day for the others. */
+const [A_LOOK, FILLS_A_RUN, FILLS_A_DAY] = [100, 7, 250];
 
 /**
  * Looks after the wallets under oath, those first that have waited longest. Oldest trades come first, because their proofs
@@ -90,7 +101,11 @@ export async function watch(env: Env): Promise<{ active: number; looked: number;
       if (fresh.length === A_LOOK) note = "busy";
       // The newest minutes may not be confirmed yet.
       const ripe = fresh.filter(({ blockTime }) => Date.now() / 1000 - (blockTime ?? 0) > 120).reverse();
-      if (ripe.length) await makeRoom(env, MOST_A_DAY);
+      if (ripe.length) {
+        await makeRoom(env, MOST_A_DAY);
+        const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM witnessed WHERE wallet = ? AND time > ?").bind(oath.wallet, Date.now() / 1000 - 86_400).first<{ n: number }>();
+        if ((today?.n ?? 0) >= FILLS_A_DAY) throw new Refusal("This wallet has used up its day.", 429);
+      }
       for (const { signature, slot, blockTime } of ripe) {
         if (left <= 0) break;
         left--;

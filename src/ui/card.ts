@@ -27,7 +27,7 @@ export function drawCard({ of, standing, rings, flags, proven, link, picture }: 
   const graves = flags.filter(({ weight }) => weight === "grave");
   const symbol = coin.symbol.length > 12 ? `${coin.symbol.slice(0, 11)}…` : coin.symbol;
   const isLoss = has && l.profit! < 0;
-  const note = graves.length ? graves.slice(0, 2).map(({ title }) => title).join(" · ") : l.isOpen ? "Part of it is not sold yet" : "Everything sold";
+  const note = graves.length ? graves[0].title + (graves.length > 1 ? `, +${graves.length - 1} more` : "") : l.isOpen ? "Part of it is not sold yet" : "Everything sold";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="${esc(`${symbol}: ${figure}. ${STAMP[standing]}, ${proven} of ${l.fills.length} trades proven.`)}">
 <style>
 .t{font-family:"Sofia Sans",sans-serif;fill:#1b0a0d}.x{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;fill:#1b0a0d}
@@ -40,7 +40,7 @@ ${picture ? `<clipPath id="face"><circle cx="112" cy="116" r="48"/></clipPath><i
 <text class="t" x="${picture ? 184 : 66}" y="163" font-size="35">${short(wallet)}</text>
 <g transform="translate(842 54)"><rect x="-14" y="-14" width="202" height="202" fill="#f5f3f2"/>${qr(link, 174)}</g>
 <text class="x" x="54" y="610" font-size="${figureSize}" font-weight="900" letter-spacing="-4">${figure}</text>
-${has ? `<text class="x" x="64" y="704" font-size="74" font-weight="700">${signed(l.profit!, 2, amount)} SOL</text><text class="t" x="66" y="756" font-size="37">${isLoss ? "lost" : "made"} on ${amount(l.spent)} SOL, fees included</text>` : `<text class="t" x="66" y="690" font-size="37">${l.bought > 0 ? "No price to reckon with" : "This wallet never bought this coin"}</text>`}
+${has ? `<text class="x" x="64" y="704" font-size="74" font-weight="700">${signed(l.profit!, 2, amount)} SOL</text><text class="t" x="66" y="756" font-size="37">${isLoss ? "lost" : "made"} on ${amount(l.spent)} SOL, fees included</text>` : `<text class="t" x="66" y="690" font-size="37">${l.bought > 0 ? (graves.length ? "The small print says why" : "No price to reckon with") : "This wallet never bought this coin"}</text>`}
 <rect y="826" width="${SIZE}" height="254" fill="${standing === "sworn" ? "#c4161c" : "#1b0a0d"}"/>
 <text class="x" x="62" y="938" font-size="118" font-weight="900" style="fill:#f5f3f2">${STAMP[standing]}</text>
 <text class="t" x="1018" y="896" font-size="40" font-weight="700" text-anchor="end" style="fill:#f5f3f2">${proven} of ${l.fills.length} proven</text>

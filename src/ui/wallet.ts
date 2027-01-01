@@ -9,7 +9,7 @@ import { ago, esc, short, when } from "./text.ts";
 type Oath = { oath: { since: number; until: number; lastLook: number | null; note: string | null } | null; witnessed: { signature: string; slot: number; time: number | null }[] };
 const NOTES: Record<string, string> = {
   busy: "It trades so much that some proofs may be missed.",
-  full: "Today's space is used up. The watch goes on tomorrow.",
+  full: "Its seals for today are used up. Trades until tomorrow may go without a proof.",
   retry: "The last look failed. The next one is a few minutes away.",
 };
 const LOOK_BACK = 60;

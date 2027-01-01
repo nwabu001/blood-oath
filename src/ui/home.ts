@@ -5,6 +5,9 @@ import { readPicture, whereTo } from "./find.ts";
 import { showSpecimen } from "./case.ts";
 import { ago, amount, esc, short } from "./text.ts";
 
+/** A card with a clean record: 26 trades, every one proven. */
+const EXAMPLE = "gbWJCKq4ujG";
+
 type Recent = { cards: { id: string; wallet: string; symbol: string; at: number }[]; oaths: { wallet: string; since: number; trades: number }[]; places: number };
 
 export function home(leave: AbortSignal): void {
@@ -24,7 +27,7 @@ export function home(leave: AbortSignal): void {
 </section>
 <section class="wrap">
   <h2>Traded just now</h2>
-  <p class="sub">Pick one. Blood Client keeps the proof of a trade for about two hours, so each of these sales can still be proven.</p>
+  <p class="sub">Pick one. Blood Client keeps the proof of a trade for a little over an hour, so each of these sales can still be proven.</p>
   <ul id="fresh" class="rows"><li class="quiet">Reading the newest trades…</li></ul>
 </section>
 <section class="wrap two">
@@ -115,5 +118,5 @@ async function recent(leave: AbortSignal): Promise<void> {
   const none = (text: string) => `<li class="quiet">${found ? text : "This list did not load. Reload the page to try again."}</li>`;
   $("#cards").innerHTML = cards.map((c) => `<li><a href="/s/${c.id}"><b>${esc(c.symbol)}</b><span class="mono">${short(c.wallet)}</span><span class="end">${ago(c.at / 1000)}</span></a></li>`).join("") || none("No card is sealed yet. Open a trade and seal the first one.");
   $("#oaths").innerHTML = oaths.map((o) => `<li><a href="/w/${o.wallet}"><b class="mono">${short(o.wallet)}</b><span>${o.trades} ${o.trades === 1 ? "trade" : "trades"} sealed</span><span class="end">since ${ago(o.since / 1000)}</span></a></li>`).join("") || none(`All ${places} places are free. Open a wallet to put it under oath.`);
-  await showSpecimen($<HTMLAnchorElement>("#specimen"), cards.map(({ id }) => id), leave);
+  await showSpecimen($<HTMLAnchorElement>("#specimen"), [EXAMPLE, ...cards.map(({ id }) => id)], leave);
 }
